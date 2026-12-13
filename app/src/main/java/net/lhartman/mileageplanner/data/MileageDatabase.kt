@@ -21,7 +21,7 @@ abstract class MileageDatabase : RoomDatabase() {
         fun getDatabase(context: Context): MileageDatabase {
             return Instance ?: synchronized(this) {
                 Room.databaseBuilder(context, MileageDatabase::class.java, MILEAGE_DATABASE_NAME)
-                    .fallbackToDestructiveMigration()
+                    .fallbackToDestructiveMigration(dropAllTables = true)
                     .build()
                     .also { Instance = it }
             }
