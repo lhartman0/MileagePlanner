@@ -12,6 +12,7 @@ composeBom = "2024.06.00"
 lifecycleViewmodelCompose = "2.8.6"
 roomRuntime = "2.6.1"
 detekt = "1.23.6"
+jacoco = "0.8.12"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }

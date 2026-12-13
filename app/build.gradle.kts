@@ -5,6 +5,11 @@ plugins {
     alias(libs.plugins.google.devtools.ksp)
     alias(libs.plugins.jetbrains.kotlin.android)
     alias(libs.plugins.gitlab.arturbosch.detekt)
+    jacoco
+}
+
+jacoco {
+    toolVersion = libs.versions.jacoco.get()
 }
 
 detekt {
@@ -37,6 +42,9 @@ android {
     }
 
     buildTypes {
+        debug {
+            enableUnitTestCoverage = true
+        }
         release {
             isShrinkResources = true
             isMinifyEnabled = true
@@ -89,4 +97,95 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.room.ktx)
+}
+
+tasks.withType<Test>().configureEach {
+    configure<JacocoTaskExtension> {
+        isIncludeNoLocationClasses = true
+        excludes = listOf("jdk.internal.*")
+    }
+}
+
+val jacocoExclusions = listOf(
+    // Android & generated classes
+    "**/R.class",
+    "**/R$*.class",
+    "**/BuildConfig.*",
+    "**/Manifest*.*",
+    "**/*Test*.*",
+    "android/**/*.*",
+    // Room generated implementations
+    "**/*_Impl*.*",
+    // Android framework entry points & DI wiring
+    "**/MainActivity*.*",
+    "**/MileagePlannerApplication*.*",
+    "**/AppContainer*.*",
+    "**/AppDataContainer*.*",
+    "**/MileageDatabase*.*",
+    "**/AppViewModelProvider*.*",
+    // Jetpack Compose UI, theme, and preview classes
+    "**/ui/theme/**",
+    "**/ui/ComposeLocalWrapper*.*",
+    "**/ui/MainComposable*.*",
+    "**/ui/MileageSlider*.*",
+    "**/ui/NewWeekButton*.*",
+    "**/ComposableSingletons*.*",
+    "**/ui/*Preview*.*",
+)
+
+val jacocoClassDirectories = files(
+    fileTree(layout.buildDirectory.dir("tmp/kotlin-classes/debug")) {
+        exclude(jacocoExclusions)
+    },
+    fileTree(layout.buildDirectory.dir("intermediates/javac/debug/compileDebugJavaWithJavac/classes")) {
+        exclude(jacocoExclusions)
+    },
+)
+
+val jacocoSourceDirectories = files("src/main/java", "src/main/kotlin")
+
+val jacocoExecutionData = fileTree(layout.buildDirectory) {
+    include(
+        "outputs/unit_test_code_coverage/debugUnitTest/testDebugUnitTest.exec",
+        "jacoco/testDebugUnitTest.exec",
+    )
+}
+
+tasks.register<JacocoReport>("jacocoTestReport") {
+    dependsOn("testDebugUnitTest")
+    group = "verification"
+    description = "Generates JaCoCo XML and HTML code coverage reports for debug unit tests."
+
+    reports {
+        xml.required.set(true)
+        html.required.set(true)
+    }
+
+    classDirectories.setFrom(jacocoClassDirectories)
+    sourceDirectories.setFrom(jacocoSourceDirectories)
+    executionData.setFrom(jacocoExecutionData)
+}
+
+tasks.register<JacocoCoverageVerification>("jacocoTestCoverageVerification") {
+    dependsOn("jacocoTestReport")
+    group = "verification"
+    description = "Verifies that debug unit test line coverage meets the 80% minimum."
+
+    classDirectories.setFrom(jacocoClassDirectories)
+    sourceDirectories.setFrom(jacocoSourceDirectories)
+    executionData.setFrom(jacocoExecutionData)
+
+    violationRules {
+        rule {
+            limit {
+                counter = "LINE"
+                value = "COVEREDRATIO"
+                minimum = "0.80".toBigDecimal()
+            }
+        }
+    }
+}
+
+tasks.named("check") {
+    dependsOn("jacocoTestCoverageVerification")
 }
