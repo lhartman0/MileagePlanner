@@ -1,10 +1,8 @@
-import org.jetbrains.kotlin.gradle.plugin.mpp.pm20.util.archivesName
-
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.google.devtools.ksp)
-    alias(libs.plugins.jetbrains.kotlin.android)
-    alias(libs.plugins.gitlab.arturbosch.detekt)
+    alias(libs.plugins.detekt)
     jacoco
 }
 
@@ -13,6 +11,7 @@ jacoco {
 }
 
 detekt {
+    buildUponDefaultConfig = true
     config.setFrom("${project.rootDir}/config/detekt-config.yml")
 
     // Without this, androidTest would be ignored
@@ -38,7 +37,6 @@ android {
         vectorDrawables {
             useSupportLibrary = true
         }
-        archivesName = "$applicationId-v$versionName"
     }
 
     buildTypes {
@@ -55,23 +53,21 @@ android {
         }
     }
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_1_8
-        targetCompatibility = JavaVersion.VERSION_1_8
-    }
-    kotlinOptions {
-        jvmTarget = "1.8"
+        sourceCompatibility = JavaVersion.VERSION_11
+        targetCompatibility = JavaVersion.VERSION_11
     }
     buildFeatures {
         compose = true
-    }
-    composeOptions {
-        kotlinCompilerExtensionVersion = "1.5.14"
     }
     packaging {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+}
+
+base {
+    archivesName = "${android.defaultConfig.applicationId}-v${android.defaultConfig.versionName}"
 }
 
 dependencies {
@@ -134,7 +130,7 @@ val jacocoExclusions = listOf(
 )
 
 val jacocoClassDirectories = files(
-    fileTree(layout.buildDirectory.dir("tmp/kotlin-classes/debug")) {
+    fileTree(layout.buildDirectory.dir("intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes")) {
         exclude(jacocoExclusions)
     },
     fileTree(layout.buildDirectory.dir("intermediates/javac/debug/compileDebugJavaWithJavac/classes")) {
