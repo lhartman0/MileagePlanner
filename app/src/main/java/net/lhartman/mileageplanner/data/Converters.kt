@@ -4,6 +4,8 @@ import androidx.room.TypeConverter
 import java.math.BigDecimal
 import java.time.LocalDate
 
+private const val TENTHS_PER_UNIT = 10
+
 class Converters {
     @TypeConverter
     fun fromTimestamp(value: Long?): LocalDate? {
@@ -17,7 +19,13 @@ class Converters {
 
     @TypeConverter
     fun mileageFromInt(value: Int?): BigDecimal? {
-        return value?.let { BigDecimal(it) / BigDecimal.TEN }
+        return value?.let {
+            if (it % TENTHS_PER_UNIT == 0) {
+                BigDecimal.valueOf((it / TENTHS_PER_UNIT).toLong())
+            } else {
+                BigDecimal.valueOf(it.toLong(), 1)
+            }
+        }
     }
 
     @TypeConverter

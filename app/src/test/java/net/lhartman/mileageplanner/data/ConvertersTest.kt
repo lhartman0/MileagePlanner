@@ -39,9 +39,27 @@ class ConvertersTest {
     }
 
     @Test
-    fun mileageFromInt_convertsWholeTenthsToBigDecimal() {
+    fun mileageFromInt_preservesWholeNumbersAndTenths() {
         assertEquals(BigDecimal.ZERO, converters.mileageFromInt(0))
         assertEquals(BigDecimal.valueOf(5), converters.mileageFromInt(50))
+        assertEquals(BigDecimal.TEN, converters.mileageFromInt(100))
+        assertEquals(BigDecimal("2.5"), converters.mileageFromInt(25))
+        assertEquals(BigDecimal("12.5"), converters.mileageFromInt(125))
+    }
+
+    @Test
+    fun mileage_roundTrip_preservesWholeAndFractionalValues() {
+        val values = listOf(
+            BigDecimal.ZERO,
+            BigDecimal.valueOf(3),
+            BigDecimal.TEN,
+            BigDecimal("2.5"),
+            BigDecimal("12.5"),
+        )
+        for (mileage in values) {
+            val encoded = converters.intFromMileage(mileage)
+            assertEquals(mileage, converters.mileageFromInt(encoded))
+        }
     }
 
     @Test
