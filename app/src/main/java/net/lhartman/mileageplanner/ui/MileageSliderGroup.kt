@@ -1,6 +1,8 @@
 package net.lhartman.mileageplanner.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,10 +22,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import net.lhartman.mileageplanner.R
 import net.lhartman.mileageplanner.data.DayMileage
+import net.lhartman.mileageplanner.data.WeekChange
+import net.lhartman.mileageplanner.data.WeekChangeType
+import net.lhartman.mileageplanner.data.calculateWeekChange
+import net.lhartman.mileageplanner.data.toCleanPlainString
+import net.lhartman.mileageplanner.ui.theme.DeltaDecreaseDark
+import net.lhartman.mileageplanner.ui.theme.DeltaDecreaseLight
+import net.lhartman.mileageplanner.ui.theme.DeltaIncreaseDark
+import net.lhartman.mileageplanner.ui.theme.DeltaIncreaseLight
+import net.lhartman.mileageplanner.ui.theme.DeltaLargeJumpDark
+import net.lhartman.mileageplanner.ui.theme.DeltaLargeJumpLight
 import net.lhartman.mileageplanner.utils.getMonday
 import net.lhartman.mileageplanner.utils.getSunday
 import net.lhartman.mileageplanner.utils.getWeek
@@ -33,6 +46,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 
 private const val SLIDER_DEFAULT_MAX = 26
+private const val LARGE_JUMP_BADGE_ALPHA = 0.16f
 
 val dateTimeFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("MMM d")
 
@@ -50,6 +64,7 @@ fun MileageSliderGroup(
     dayInWeek: LocalDate,
     viewModel: MileageViewModel,
     modifier: Modifier = Modifier,
+    previousWeekTotal: BigDecimal = BigDecimal.ZERO,
 ) {
     val mileageList = viewModel.getMileageValues(dayInWeek)
         .collectAsState(initial = emptyList()).value
@@ -57,7 +72,7 @@ fun MileageSliderGroup(
     Column(
         modifier = modifier
             .border(1.dp, MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(16.dp))
-            .padding(vertical = 32.dp),
+            .padding(vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         val monday = dayInWeek.getMonday()
@@ -74,6 +89,7 @@ fun MileageSliderGroup(
         TotalMileageAndCopyPasteRow(
             dayInWeek = dayInWeek,
             mileageList = mileageList,
+            previousWeekTotal = previousWeekTotal,
             viewModel = viewModel,
         )
 
@@ -95,18 +111,21 @@ fun MileageSliderGroup(
 private fun TotalMileageAndCopyPasteRow(
     dayInWeek: LocalDate,
     mileageList: List<DayMileage>,
+    previousWeekTotal: BigDecimal,
     viewModel: MileageViewModel,
     modifier: Modifier = Modifier,
 ) {
-    val totalMileage = mileageList.fold(BigDecimal.ZERO) { acc, dayMileage ->
+    val currentTotal = mileageList.fold(BigDecimal.ZERO) { acc, dayMileage ->
         acc + dayMileage.mileage
-    }.toPlainString()
+    }
+    val totalMileage = currentTotal.toCleanPlainString()
+    val weekChange = calculateWeekChange(currentTotal, previousWeekTotal)
     val snackbarHostState = LocalSnackbarHostState.current
     val scope = rememberCoroutineScope()
 
     Row(
         modifier = modifier
-            .padding(top = 16.dp, bottom = 24.dp)
+            .padding(top = 12.dp, bottom = 20.dp)
             .padding(horizontal = 16.dp)
             .fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
@@ -125,10 +144,13 @@ private fun TotalMileageAndCopyPasteRow(
                 contentDescription = "Copy week",
             )
         }
-        Text(
-            text = "Total: $totalMileage",
-            style = MaterialTheme.typography.headlineMedium,
-        )
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                text = "Total: $totalMileage",
+                style = MaterialTheme.typography.headlineMedium,
+            )
+            WeekChangeIndicator(weekChange = weekChange)
+        }
         IconButton(
             onClick = {
                 viewModel.pasteWeek(dayInWeek.getWeek())
@@ -144,6 +166,44 @@ private fun TotalMileageAndCopyPasteRow(
             )
         }
     }
+}
+
+@Composable
+private fun WeekChangeIndicator(
+    weekChange: WeekChange,
+    modifier: Modifier = Modifier,
+) {
+    val label = weekChange.formatLabel() ?: return
+    val isDark = isSystemInDarkTheme()
+    val textColor = when (weekChange.type) {
+        WeekChangeType.INCREASE_MODERATE -> if (isDark) DeltaIncreaseDark else DeltaIncreaseLight
+        WeekChangeType.INCREASE_LARGE -> if (isDark) DeltaLargeJumpDark else DeltaLargeJumpLight
+        WeekChangeType.DECREASE -> if (isDark) DeltaDecreaseDark else DeltaDecreaseLight
+        WeekChangeType.FLAT, WeekChangeType.HIDDEN -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    val badgeModifier = if (weekChange.type == WeekChangeType.INCREASE_LARGE) {
+        modifier
+            .padding(top = 4.dp)
+            .background(
+                color = textColor.copy(alpha = LARGE_JUMP_BADGE_ALPHA),
+                shape = RoundedCornerShape(8.dp),
+            )
+            .padding(horizontal = 8.dp, vertical = 2.dp)
+    } else {
+        modifier.padding(top = 4.dp)
+    }
+
+    Text(
+        text = label,
+        style = MaterialTheme.typography.labelLarge,
+        fontWeight = if (weekChange.type == WeekChangeType.INCREASE_LARGE) {
+            FontWeight.SemiBold
+        } else {
+            FontWeight.Medium
+        },
+        color = textColor,
+        modifier = badgeModifier,
+    )
 }
 
 private suspend fun showCopySnackbar(snackbarHostState: SnackbarHostState) {
