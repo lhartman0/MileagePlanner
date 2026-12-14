@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -173,7 +174,7 @@ private fun WeekChangeIndicator(
     weekChange: WeekChange,
     modifier: Modifier = Modifier,
 ) {
-    val label = weekChange.formatLabel() ?: return
+    val label = weekChange.formatLabel()
     val isDark = isSystemInDarkTheme()
     val textColor = when (weekChange.type) {
         WeekChangeType.INCREASE_MODERATE -> if (isDark) DeltaIncreaseDark else DeltaIncreaseLight
@@ -181,27 +182,29 @@ private fun WeekChangeIndicator(
         WeekChangeType.DECREASE -> if (isDark) DeltaDecreaseDark else DeltaDecreaseLight
         WeekChangeType.FLAT, WeekChangeType.HIDDEN -> MaterialTheme.colorScheme.onSurfaceVariant
     }
-    val badgeModifier = if (weekChange.type == WeekChangeType.INCREASE_LARGE) {
-        modifier
-            .padding(top = 4.dp)
-            .background(
-                color = textColor.copy(alpha = LARGE_JUMP_BADGE_ALPHA),
-                shape = RoundedCornerShape(8.dp),
-            )
-            .padding(horizontal = 8.dp, vertical = 2.dp)
+    val backgroundColor = if (weekChange.type == WeekChangeType.INCREASE_LARGE) {
+        textColor.copy(alpha = LARGE_JUMP_BADGE_ALPHA)
     } else {
-        modifier.padding(top = 4.dp)
+        Color.Transparent
     }
+    val badgeModifier = modifier
+        .padding(top = 4.dp)
+        .background(
+            color = backgroundColor,
+            shape = RoundedCornerShape(8.dp),
+        )
+        .padding(horizontal = 8.dp, vertical = 2.dp)
+        .then(if (label == null) Modifier.clearAndSetSemantics {} else Modifier)
 
     Text(
-        text = label,
+        text = label.orEmpty(),
         style = MaterialTheme.typography.labelLarge,
         fontWeight = if (weekChange.type == WeekChangeType.INCREASE_LARGE) {
             FontWeight.SemiBold
         } else {
             FontWeight.Medium
         },
-        color = textColor,
+        color = if (label == null) Color.Transparent else textColor,
         modifier = badgeModifier,
     )
 }
