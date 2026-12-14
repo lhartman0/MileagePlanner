@@ -196,4 +196,58 @@ class MileageUiTest {
         assertEquals(listOf(DayMileage(monday, BigDecimal.ZERO)), viewModel.updatedEntries)
         assertEquals(1, pagerState.currentPage)
     }
+
+    @Test
+    fun mileageSliderGroup_displaysWeekOverWeekChangeIndicator() {
+        val monday = LocalDate.of(2024, 7, 22)
+        val viewModel = FakeUiMileageViewModel(
+            listOf(
+                DayMileage(monday, BigDecimal("10")),
+                DayMileage(monday.plusDays(1), BigDecimal("13")),
+            ),
+        )
+
+        composeTestRule.setContent {
+            MileagePlannerTheme {
+                ComposeLocalWrapper {
+                    MileageSliderGroup(
+                        dayInWeek = monday,
+                        viewModel = viewModel,
+                        previousWeekTotal = BigDecimal("20"),
+                    )
+                }
+            }
+        }
+
+        composeTestRule.onNodeWithText("Total: 23").assertIsDisplayed()
+        composeTestRule.onNodeWithText("+15% (+3)").assertIsDisplayed()
+    }
+
+    @Test
+    fun mainComposable_tapWeeklyTrendChartBar_scrollsPagerToWeek() {
+        val thisMonday = LocalDate.now().getMonday()
+        val lastMonday = thisMonday.minusWeeks(1)
+        val viewModel = FakeUiMileageViewModel(
+            listOf(
+                DayMileage(lastMonday, BigDecimal("20")),
+                DayMileage(thisMonday, BigDecimal("24")),
+            ),
+        )
+
+        composeTestRule.setContent {
+            MileagePlannerTheme {
+                MainComposable(viewModel = viewModel)
+            }
+        }
+
+        composeTestRule.onNodeWithText("Total: 24").assertIsDisplayed()
+        composeTestRule.onNodeWithText("+20% (+4)").assertIsDisplayed()
+
+        val lastWeekBarLabel = "Week of ${lastMonday.format(dateTimeFormatter)}, total 20"
+        composeTestRule.onNodeWithContentDescription(lastWeekBarLabel).performClick()
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithText("Total: 20").assertIsDisplayed()
+        composeTestRule.onNodeWithText("+20").assertIsDisplayed()
+    }
 }
