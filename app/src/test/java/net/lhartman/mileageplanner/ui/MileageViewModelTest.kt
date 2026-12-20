@@ -141,6 +141,18 @@ class MileageViewModelTest {
     }
 
     @Test
+    fun pasteWeek_emptyCopiedWeek_writesZeroForAllDays() = runTest {
+        val targetWeek = LocalDate.of(2024, 7, 22).getWeek()
+        viewModel.pasteWeek(targetWeek)
+        advanceUntilIdle()
+
+        val saved = viewModel.getAllMileageValues().first()
+        assertEquals(DAYS_IN_WEEK, saved.size)
+        assertEquals(targetWeek, saved.map { it.day })
+        assertTrue(saved.all { it.mileage == BigDecimal.ZERO })
+    }
+
+    @Test
     fun getMileageValues_fillsMissingDaysInOrder() = runTest {
         val monday = LocalDate.of(2024, 7, 15)
         val thursday = LocalDate.of(2024, 7, 18)

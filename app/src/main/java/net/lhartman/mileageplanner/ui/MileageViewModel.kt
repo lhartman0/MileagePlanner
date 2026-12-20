@@ -39,9 +39,10 @@ class MileageViewModelImpl(
 
     @Suppress("SpreadOperator")
     override fun pasteWeek(week: List<LocalDate>) {
+        val copiedWeek = copiedWeekStateFlow.value
         val newWeek = week.map { day ->
-            val newMileage = copiedWeekStateFlow.value
-                .firstOrNull { it.day.dayOfWeek == day.dayOfWeek }?.mileage ?: BigDecimal.ZERO
+            val match = copiedWeek.firstOrNull { it.day.dayOfWeek == day.dayOfWeek }
+            val newMileage = if (match == null) BigDecimal.ZERO else match.mileage
             DayMileage(day, newMileage)
         }
         updateMileage(*newWeek.toTypedArray())
