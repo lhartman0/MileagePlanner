@@ -21,6 +21,7 @@ class WeekSummaryTest {
     fun calculateWeekChange_bothZero_isHidden() {
         val change = calculateWeekChange(BigDecimal.ZERO, BigDecimal.ZERO)
         assertEquals(WeekChangeType.HIDDEN, change.type)
+        assertEquals(BigDecimal.ZERO, change.delta)
         assertNull(change.percentChange)
         assertNull(change.formatLabel())
     }
@@ -114,5 +115,21 @@ class WeekSummaryTest {
         assertEquals(week1Mon.plusWeeks(3), summaries[3].monday)
         assertEquals(BigDecimal.ZERO, summaries[3].total)
         assertEquals("-100% (-25)", summaries[3].changeFromPrevious.formatLabel())
+    }
+
+    @Test
+    fun toWeekSummaries_withoutTrailingWeek_excludesTrailingWeek() {
+        val week1Mon = LocalDate.of(2024, 7, 15)
+        val entries = listOf(
+            DayMileage(week1Mon, BigDecimal("6")),
+            DayMileage(week1Mon, BigDecimal("4")),
+            DayMileage(week1Mon.plusWeeks(1), BigDecimal("12")),
+        )
+
+        val summaries = entries.toWeekSummaries(includeTrailingWeek = false)
+        assertEquals(2, summaries.size)
+        assertEquals(BigDecimal("10"), summaries[0].total)
+        assertEquals(BigDecimal("12"), summaries[1].total)
+        assertEquals(BigDecimal("2"), summaries[1].changeFromPrevious.delta)
     }
 }

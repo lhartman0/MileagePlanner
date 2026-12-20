@@ -99,7 +99,8 @@ fun List<DayMileage>.toWeekSummaries(
         .mapValues { (_, entries) ->
             entries.fold(BigDecimal.ZERO) { acc, entry -> acc + entry.mileage }
         }
-    val baseMonday = firstOrNull()?.day?.getMonday() ?: LocalDate.now().getMonday()
+    val first = firstOrNull()
+    val baseMonday = if (first == null) LocalDate.now().getMonday() else first.day.getMonday()
     val weekCount = getNumberOfWeeks().toInt()
     val totalWeeks = if (includeTrailingWeek) weekCount + 1 else weekCount
 

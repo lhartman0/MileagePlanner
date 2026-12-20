@@ -60,6 +60,7 @@ class DayMileageTest {
         val items = listOf(DayMileage(LocalDate.of(2024, 7, 17), BigDecimal.ONE))
         assertEquals(LocalDate.of(2024, 7, 15), items.getNthMonday(0))
         assertEquals(LocalDate.of(2024, 7, 29), items.getNthMonday(2))
+        assertEquals(LocalDate.of(2024, 7, 8), items.getNthMonday(-1))
     }
 
     @Test

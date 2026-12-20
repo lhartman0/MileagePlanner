@@ -26,12 +26,14 @@ fun List<DayMileage>.getNumberOfWeeks(): Long {
 }
 
 fun List<DayMileage>.getNthMonday(n: Int): LocalDate? {
-    return firstOrNull()?.day?.getMonday()?.plusWeeks(n.toLong())
+    val first = firstOrNull() ?: return null
+    return first.day.getMonday().plusWeeks(n.toLong())
 }
 
 fun List<DayMileage>.getCurrentWeekNumber(): Long {
     val thisMonday = LocalDate.now().getMonday().toEpochDay()
-    val firstMonday = firstOrNull()?.day?.getMonday()?.toEpochDay() ?: thisMonday
+    val first = firstOrNull()
+    val firstMonday = if (first == null) thisMonday else first.day.getMonday().toEpochDay()
     val weekNumber = (thisMonday - firstMonday) / DAYS_IN_WEEK
     return weekNumber
 }

@@ -1,3 +1,15 @@
 <resources>
     <string name="app_name">Mileage Planner</string>
+    <string name="settings">Settings</string>
+    <string name="back">Back</string>
+    <string name="settings_weekly_change_title">Weekly change visualization</string>
+    <string name="settings_weekly_change_description">Show the weekly trend chart and week-over-week change indicator</string>
+    <string name="week_date_range">%1$s to %2$s</string>
+    <string name="week_total">Total: %1$s</string>
+    <string name="copy_week">Copy week</string>
+    <string name="paste_week">Pastes copied week</string>
+    <string name="week_copied">Week copied!</string>
+    <string name="week_pasted">Week pasted!</string>
+    <string name="undo">Undo</string>
+    <string name="weekly_trend_bar_description">Week of %1$s, total %2$s</string>
 </resources>
