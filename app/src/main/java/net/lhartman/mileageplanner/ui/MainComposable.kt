@@ -19,8 +19,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.lifecycle.viewmodel.compose.viewModel
+import net.lhartman.mileageplanner.R
 import net.lhartman.mileageplanner.ui.theme.MileagePlannerTheme
 
 private const val PLANNER_STATE_KEY = "planner"
@@ -68,7 +70,7 @@ fun MainComposable(
                                 IconButton(onClick = { showSettings = true }) {
                                     Icon(
                                         imageVector = Icons.Default.Settings,
-                                        contentDescription = "Settings",
+                                        contentDescription = stringResource(R.string.settings),
                                     )
                                 }
                             },

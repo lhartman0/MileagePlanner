@@ -18,8 +18,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.tooling.preview.Preview
+import net.lhartman.mileageplanner.R
 import net.lhartman.mileageplanner.ui.theme.MileagePlannerTheme
 
 @Preview(showBackground = true)
@@ -46,12 +48,12 @@ fun SettingsScreen(
         modifier = modifier.fillMaxSize(),
         topBar = {
             TopAppBar(
-                title = { Text("Settings") },
+                title = { Text(stringResource(R.string.settings)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = stringResource(R.string.back),
                         )
                     }
                 },
@@ -65,9 +67,9 @@ fun SettingsScreen(
                 .verticalScroll(rememberScrollState()),
         ) {
             ListItem(
-                headlineContent = { Text("Weekly change visualization") },
+                headlineContent = { Text(stringResource(R.string.settings_weekly_change_title)) },
                 supportingContent = {
-                    Text("Show the weekly trend chart and week-over-week change indicator")
+                    Text(stringResource(R.string.settings_weekly_change_description))
                 },
                 trailingContent = {
                     Switch(

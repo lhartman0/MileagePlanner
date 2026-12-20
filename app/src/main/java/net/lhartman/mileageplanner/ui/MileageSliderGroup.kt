@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -82,7 +83,7 @@ fun MileageSliderGroup(
         val mondayStr = monday.format(dateTimeFormatter)
         val sundayStr = dayInWeek.getSunday().format(dateTimeFormatter)
         Text(
-            text = "$mondayStr to $sundayStr",
+            text = stringResource(R.string.week_date_range, mondayStr, sundayStr),
             style = MaterialTheme.typography.headlineSmall.copy(
                 color = if (isCurrentWeek) MaterialTheme.colorScheme.primary else Color.Unspecified
             ),
@@ -135,42 +136,70 @@ private fun TotalMileageAndCopyPasteRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        IconButton(
+        CopyWeekButton(
             onClick = {
                 viewModel.copyWeek(mileageList)
                 scope.launch {
-                    showCopySnackbar(snackbarHostState)
+                    showCopySnackbar(snackbarHostState, it)
                 }
             },
-        ) {
-            Icon(
-                painter = painterResource(id = R.drawable.baseline_content_copy_24),
-                contentDescription = "Copy week",
-            )
-        }
+        )
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text(
-                text = "Total: $totalMileage",
+                text = stringResource(R.string.week_total, totalMileage),
                 style = MaterialTheme.typography.headlineMedium,
             )
             if (showWeekChangeIndicator) {
                 WeekChangeIndicator(weekChange = weekChange)
             }
         }
-        IconButton(
-            onClick = {
+        PasteWeekButton(
+            enabled = viewModel.copiedWeekStateFlow.collectAsState().value.isNotEmpty(),
+            onClick = { message, undoLabel ->
                 viewModel.pasteWeek(dayInWeek.getWeek())
                 scope.launch {
-                    showPasteSnackbar(dayInWeek, mileageList, viewModel, snackbarHostState)
+                    showPasteSnackbar(
+                        snackbarHostState = snackbarHostState,
+                        message = message,
+                        undoLabel = undoLabel,
+                        onUndo = {
+                            viewModel.copyWeek(mileageList)
+                            viewModel.pasteWeek(dayInWeek.getWeek())
+                            viewModel.clearCopiedWeek()
+                        },
+                    )
                 }
             },
-            enabled = viewModel.copiedWeekStateFlow.collectAsState().value.isNotEmpty(),
-        ) {
-            Icon(
-                painter = painterResource(id = R.drawable.baseline_content_paste_24),
-                contentDescription = "Pastes copied week",
-            )
-        }
+        )
+    }
+}
+
+@Composable
+private fun CopyWeekButton(onClick: (message: String) -> Unit) {
+    val weekCopiedMessage = stringResource(R.string.week_copied)
+    IconButton(onClick = { onClick(weekCopiedMessage) }) {
+        Icon(
+            painter = painterResource(id = R.drawable.baseline_content_copy_24),
+            contentDescription = stringResource(R.string.copy_week),
+        )
+    }
+}
+
+@Composable
+private fun PasteWeekButton(
+    enabled: Boolean,
+    onClick: (message: String, undoLabel: String) -> Unit,
+) {
+    val weekPastedMessage = stringResource(R.string.week_pasted)
+    val undoLabel = stringResource(R.string.undo)
+    IconButton(
+        onClick = { onClick(weekPastedMessage, undoLabel) },
+        enabled = enabled,
+    ) {
+        Icon(
+            painter = painterResource(id = R.drawable.baseline_content_paste_24),
+            contentDescription = stringResource(R.string.paste_week),
+        )
     }
 }
 
@@ -214,29 +243,28 @@ private fun WeekChangeIndicator(
     )
 }
 
-private suspend fun showCopySnackbar(snackbarHostState: SnackbarHostState) {
+private suspend fun showCopySnackbar(
+    snackbarHostState: SnackbarHostState,
+    message: String,
+) {
     snackbarHostState.currentSnackbarData?.dismiss()
-    snackbarHostState.showSnackbar("Week copied!")
+    snackbarHostState.showSnackbar(message)
 }
 
 private suspend fun showPasteSnackbar(
-    dayInWeek: LocalDate,
-    mileageList: List<DayMileage>,
-    viewModel: MileageViewModel,
     snackbarHostState: SnackbarHostState,
+    message: String,
+    undoLabel: String,
+    onUndo: () -> Unit,
 ) {
     snackbarHostState.currentSnackbarData?.dismiss()
     snackbarHostState.showSnackbar(
-        message = "Week pasted!",
-        actionLabel = "Undo",
+        message = message,
+        actionLabel = undoLabel,
         withDismissAction = true,
     ).also { result ->
         when (result) {
-            SnackbarResult.ActionPerformed -> {
-                viewModel.copyWeek(mileageList)
-                viewModel.pasteWeek(dayInWeek.getWeek())
-                viewModel.clearCopiedWeek()
-            }
+            SnackbarResult.ActionPerformed -> onUndo()
             SnackbarResult.Dismissed -> Unit
         }
     }

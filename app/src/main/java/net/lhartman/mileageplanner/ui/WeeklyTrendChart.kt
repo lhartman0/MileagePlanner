@@ -24,12 +24,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import net.lhartman.mileageplanner.R
 import net.lhartman.mileageplanner.data.WeekSummary
 import net.lhartman.mileageplanner.data.calculateWeekChange
 import net.lhartman.mileageplanner.data.toCleanPlainString
@@ -117,6 +119,11 @@ private fun WeeklyTrendBarItem(
 ) {
     val totalLabel = summary.total.toCleanPlainString()
     val dateLabel = summary.monday.format(dateTimeFormatter)
+    val barDescription = stringResource(
+        R.string.weekly_trend_bar_description,
+        dateLabel,
+        totalLabel,
+    )
     val activeColor = MaterialTheme.colorScheme.primary
     val inactiveColor = MaterialTheme.colorScheme.secondaryContainer
     val labelColor = if (isSelected) {
@@ -131,7 +138,7 @@ private fun WeeklyTrendBarItem(
             .clip(RoundedCornerShape(8.dp))
             .clickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) {
-                contentDescription = "Week of $dateLabel, total $totalLabel"
+                contentDescription = barDescription
             }
             .padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
