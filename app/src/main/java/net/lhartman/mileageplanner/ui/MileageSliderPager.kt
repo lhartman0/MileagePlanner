@@ -58,6 +58,7 @@ fun MileageSliderPager(
 ) {
     val allMileage = viewModel.getAllMileageValues().collectAsState(initial = initialState).value
         ?: return
+    val showWeeklyChangeVisualization = viewModel.showWeeklyChangeVisualization.collectAsState().value
 
     val weekCount = allMileage.getNumberOfWeeks().toInt()
     val pagerState = rememberPagerState(
@@ -69,7 +70,11 @@ fun MileageSliderPager(
     )
     val coroutineScope = rememberCoroutineScope()
     val includeTrailingWeek = pagerState.currentPage == weekCount + 1
-    val weekSummaries = allMileage.toWeekSummaries(includeTrailingWeek = includeTrailingWeek)
+    val weekSummaries = if (showWeeklyChangeVisualization) {
+        allMileage.toWeekSummaries(includeTrailingWeek = includeTrailingWeek)
+    } else {
+        emptyList()
+    }
     val selectedChartIndex = if (pagerState.currentPage in 1..weekSummaries.size) {
         pagerState.currentPage - 1
     } else {
@@ -81,16 +86,18 @@ fun MileageSliderPager(
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        WeeklyTrendChart(
-            summaries = weekSummaries,
-            selectedIndex = selectedChartIndex,
-            onSelectWeek = { index ->
-                coroutineScope.launch {
-                    pagerState.animateScrollToPage(index + 1)
-                }
-            },
-            modifier = Modifier.padding(horizontal = 24.dp),
-        )
+        if (showWeeklyChangeVisualization) {
+            WeeklyTrendChart(
+                summaries = weekSummaries,
+                selectedIndex = selectedChartIndex,
+                onSelectWeek = { index ->
+                    coroutineScope.launch {
+                        pagerState.animateScrollToPage(index + 1)
+                    }
+                },
+                modifier = Modifier.padding(horizontal = 24.dp),
+            )
+        }
 
         HorizontalPager(
             modifier = Modifier.fillMaxWidth(),
@@ -140,12 +147,14 @@ private fun MileagePagerPage(
         val paginatedMonday = allMileage.getNthMonday(page - 1)
             ?: LocalDate.now().getMonday().plusWeeks((page - 1).toLong())
         val previousWeekTotal = weekSummaries.getOrNull(page - 2)?.total ?: BigDecimal.ZERO
+        val showWeekChangeIndicator = viewModel.showWeeklyChangeVisualization.collectAsState().value
         when {
             page == 0 -> NewWeekButton(viewModel, paginatedMonday, pagerState)
             else -> MileageSliderGroup(
                 dayInWeek = paginatedMonday,
                 viewModel = viewModel,
                 previousWeekTotal = previousWeekTotal,
+                showWeekChangeIndicator = showWeekChangeIndicator,
             )
         }
     }

@@ -10,6 +10,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -29,6 +31,8 @@ import net.lhartman.mileageplanner.utils.getMonday
 import net.lhartman.mileageplanner.utils.getShortDisplayName
 import net.lhartman.mileageplanner.utils.getWeek
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -45,13 +49,23 @@ class MileageUiTest {
 
     private class FakeUiMileageViewModel(
         initialEntries: List<DayMileage> = emptyList(),
+        initialShowWeeklyChangeVisualization: Boolean = true,
     ) : MileageViewModel {
         private val entries = MutableStateFlow(initialEntries.associateBy { it.day })
         private val _copiedWeek = MutableStateFlow<List<DayMileage>>(emptyList())
         override val copiedWeekStateFlow: StateFlow<List<DayMileage>> = _copiedWeek.asStateFlow()
 
+        private val _showWeeklyChangeVisualization =
+            MutableStateFlow(initialShowWeeklyChangeVisualization)
+        override val showWeeklyChangeVisualization: StateFlow<Boolean> =
+            _showWeeklyChangeVisualization.asStateFlow()
+
         var pastedWeeksCount: Int = 0
         val updatedEntries = mutableListOf<DayMileage>()
+
+        override fun setShowWeeklyChangeVisualization(enabled: Boolean) {
+            _showWeeklyChangeVisualization.value = enabled
+        }
 
         override fun copyWeek(week: List<DayMileage>) {
             _copiedWeek.value = week
@@ -249,5 +263,105 @@ class MileageUiTest {
 
         composeTestRule.onNodeWithText("Total: 20").assertIsDisplayed()
         composeTestRule.onNodeWithText("+20").assertIsDisplayed()
+    }
+
+    @Test
+    fun settingsScreen_displaysToggleAndInvokesCallbacks() {
+        var toggledValue: Boolean? = null
+        var navigatedBack = false
+
+        composeTestRule.setContent {
+            MileagePlannerTheme {
+                SettingsScreen(
+                    showWeeklyChangeVisualization = true,
+                    onShowWeeklyChangeVisualizationChange = { toggledValue = it },
+                    onNavigateBack = { navigatedBack = true },
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Settings").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Weekly change visualization")
+            .assertIsDisplayed()
+            .assertIsOn()
+            .performClick()
+        assertEquals(false, toggledValue)
+
+        composeTestRule.onNodeWithContentDescription("Back").performClick()
+        assertTrue(navigatedBack)
+    }
+
+    @Test
+    fun mileageSliderGroup_hidesWeekChangeIndicatorWhenDisabled() {
+        val monday = LocalDate.of(2024, 7, 22)
+        val viewModel = FakeUiMileageViewModel(
+            listOf(
+                DayMileage(monday, BigDecimal("10")),
+                DayMileage(monday.plusDays(1), BigDecimal("13")),
+            ),
+        )
+
+        composeTestRule.setContent {
+            MileagePlannerTheme {
+                ComposeLocalWrapper {
+                    MileageSliderGroup(
+                        dayInWeek = monday,
+                        viewModel = viewModel,
+                        previousWeekTotal = BigDecimal("20"),
+                        showWeekChangeIndicator = false,
+                    )
+                }
+            }
+        }
+
+        composeTestRule.onNodeWithText("Total: 23").assertIsDisplayed()
+        composeTestRule.onNodeWithText("+15% (+3)").assertDoesNotExist()
+    }
+
+    @Test
+    fun mainComposable_toggleWeeklyChangeVisualizationInSettings_hidesAndRestoresVisualization() {
+        val thisMonday = LocalDate.now().getMonday()
+        val lastMonday = thisMonday.minusWeeks(1)
+        val lastWeekBarLabel = "Week of ${lastMonday.format(dateTimeFormatter)}, total 20"
+        val viewModel = FakeUiMileageViewModel(
+            listOf(
+                DayMileage(lastMonday, BigDecimal("20")),
+                DayMileage(thisMonday, BigDecimal("24")),
+            ),
+        )
+
+        composeTestRule.setContent {
+            MileagePlannerTheme {
+                MainComposable(viewModel = viewModel)
+            }
+        }
+
+        composeTestRule.onNodeWithText("Total: 24").assertIsDisplayed()
+        composeTestRule.onNodeWithText("+20% (+4)").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription(lastWeekBarLabel).assertIsDisplayed()
+
+        composeTestRule.onNodeWithContentDescription("Settings").performClick()
+        composeTestRule.onNodeWithText("Settings").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Weekly change visualization")
+            .assertIsOn()
+            .performClick()
+        composeTestRule.onNodeWithText("Weekly change visualization").assertIsOff()
+        assertFalse(viewModel.showWeeklyChangeVisualization.value)
+
+        composeTestRule.onNodeWithContentDescription("Back").performClick()
+        composeTestRule.onNodeWithText("Total: 24").assertIsDisplayed()
+        composeTestRule.onNodeWithText("+20% (+4)").assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription(lastWeekBarLabel).assertDoesNotExist()
+
+        composeTestRule.onNodeWithContentDescription("Settings").performClick()
+        composeTestRule.onNodeWithText("Weekly change visualization")
+            .assertIsOff()
+            .performClick()
+        assertTrue(viewModel.showWeeklyChangeVisualization.value)
+
+        composeTestRule.onNodeWithContentDescription("Back").performClick()
+        composeTestRule.onNodeWithText("Total: 24").assertIsDisplayed()
+        composeTestRule.onNodeWithText("+20% (+4)").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription(lastWeekBarLabel).assertIsDisplayed()
     }
 }

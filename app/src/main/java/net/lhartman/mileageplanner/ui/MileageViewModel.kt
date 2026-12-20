@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import net.lhartman.mileageplanner.data.DayMileage
 import net.lhartman.mileageplanner.data.MileageRepository
+import net.lhartman.mileageplanner.data.SettingsRepository
 import net.lhartman.mileageplanner.utils.getWeek
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,12 +17,21 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import kotlin.annotation.AnnotationTarget.CLASS
 
-class MileageViewModelImpl(private val repository: MileageRepository) :
-    ViewModel(), MileageViewModel {
+class MileageViewModelImpl(
+    private val repository: MileageRepository,
+    private val settingsRepository: SettingsRepository,
+) : ViewModel(), MileageViewModel {
 
     private val _copiedWeekMutableStateFlow = MutableStateFlow(emptyList<DayMileage>())
     override val copiedWeekStateFlow: StateFlow<List<DayMileage>> =
         _copiedWeekMutableStateFlow.asStateFlow()
+
+    override val showWeeklyChangeVisualization: StateFlow<Boolean> =
+        settingsRepository.showWeeklyChangeVisualization
+
+    override fun setShowWeeklyChangeVisualization(enabled: Boolean) {
+        settingsRepository.setShowWeeklyChangeVisualization(enabled)
+    }
 
     override fun copyWeek(week: List<DayMileage>) {
         _copiedWeekMutableStateFlow.value = week
@@ -68,6 +78,11 @@ class MileageViewModelPreviewImpl : MileageViewModel {
     override val copiedWeekStateFlow: StateFlow<List<DayMileage>> =
         MutableStateFlow(emptyList<DayMileage>()).asStateFlow()
 
+    override val showWeeklyChangeVisualization: StateFlow<Boolean> =
+        MutableStateFlow(true).asStateFlow()
+
+    override fun setShowWeeklyChangeVisualization(enabled: Boolean) = Unit
+
     override fun copyWeek(week: List<DayMileage>) = Unit
 
     override fun pasteWeek(week: List<LocalDate>) = Unit
@@ -85,6 +100,10 @@ class MileageViewModelPreviewImpl : MileageViewModel {
 interface MileageViewModel {
 
     val copiedWeekStateFlow: StateFlow<List<DayMileage>>
+
+    val showWeeklyChangeVisualization: StateFlow<Boolean>
+
+    fun setShowWeeklyChangeVisualization(enabled: Boolean)
 
     fun copyWeek(week: List<DayMileage>)
 

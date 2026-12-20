@@ -66,6 +66,7 @@ fun MileageSliderGroup(
     viewModel: MileageViewModel,
     modifier: Modifier = Modifier,
     previousWeekTotal: BigDecimal = BigDecimal.ZERO,
+    showWeekChangeIndicator: Boolean = true,
 ) {
     val mileageList = viewModel.getMileageValues(dayInWeek)
         .collectAsState(initial = emptyList()).value
@@ -91,6 +92,7 @@ fun MileageSliderGroup(
             dayInWeek = dayInWeek,
             mileageList = mileageList,
             previousWeekTotal = previousWeekTotal,
+            showWeekChangeIndicator = showWeekChangeIndicator,
             viewModel = viewModel,
         )
 
@@ -113,6 +115,7 @@ private fun TotalMileageAndCopyPasteRow(
     dayInWeek: LocalDate,
     mileageList: List<DayMileage>,
     previousWeekTotal: BigDecimal,
+    showWeekChangeIndicator: Boolean,
     viewModel: MileageViewModel,
     modifier: Modifier = Modifier,
 ) {
@@ -150,7 +153,9 @@ private fun TotalMileageAndCopyPasteRow(
                 text = "Total: $totalMileage",
                 style = MaterialTheme.typography.headlineMedium,
             )
-            WeekChangeIndicator(weekChange = weekChange)
+            if (showWeekChangeIndicator) {
+                WeekChangeIndicator(weekChange = weekChange)
+            }
         }
         IconButton(
             onClick = {
