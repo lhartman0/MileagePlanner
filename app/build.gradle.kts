@@ -134,6 +134,7 @@ val jacocoExclusions = listOf(
     "**/ui/MainComposable*.*",
     "**/ui/MileageSlider*.*",
     "**/ui/NewWeekButton*.*",
+    "**/ui/SettingsScreen*.*",
     "**/ui/WeeklyTrendChart*.*",
     "**/ComposableSingletons*.*",
     "**/ui/*Preview*.*",

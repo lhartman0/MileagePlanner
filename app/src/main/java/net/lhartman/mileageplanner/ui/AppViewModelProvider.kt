@@ -10,8 +10,10 @@ object AppViewModelProvider {
     val Factory = viewModelFactory {
         // Initializer for MileageViewModelImpl
         initializer {
+            val container = mileagePlannerApplication().container
             MileageViewModelImpl(
-                mileagePlannerApplication().container.mileageRepository,
+                repository = container.mileageRepository,
+                settingsRepository = container.settingsRepository,
             )
         }
     }

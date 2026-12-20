@@ -4,6 +4,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -13,12 +15,14 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import net.lhartman.mileageplanner.data.DayMileage
 import net.lhartman.mileageplanner.data.MileageRepository
+import net.lhartman.mileageplanner.data.SettingsRepository
 import net.lhartman.mileageplanner.utils.DAYS_IN_WEEK
 import net.lhartman.mileageplanner.utils.getMonday
 import net.lhartman.mileageplanner.utils.getSunday
 import net.lhartman.mileageplanner.utils.getWeek
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -30,7 +34,18 @@ class MileageViewModelTest {
 
     private val testDispatcher = StandardTestDispatcher()
     private lateinit var repository: FakeMileageRepository
+    private lateinit var settingsRepository: FakeSettingsRepository
     private lateinit var viewModel: MileageViewModelImpl
+
+    private class FakeSettingsRepository(initialValue: Boolean = true) : SettingsRepository {
+        private val _showWeeklyChangeVisualization = MutableStateFlow(initialValue)
+        override val showWeeklyChangeVisualization: StateFlow<Boolean> =
+            _showWeeklyChangeVisualization.asStateFlow()
+
+        override fun setShowWeeklyChangeVisualization(enabled: Boolean) {
+            _showWeeklyChangeVisualization.value = enabled
+        }
+    }
 
     private class FakeMileageRepository : MileageRepository {
         private val store = MutableStateFlow<Map<LocalDate, DayMileage>>(emptyMap())
@@ -78,7 +93,8 @@ class MileageViewModelTest {
     fun setUp() {
         Dispatchers.setMain(testDispatcher)
         repository = FakeMileageRepository()
-        viewModel = MileageViewModelImpl(repository)
+        settingsRepository = FakeSettingsRepository()
+        viewModel = MileageViewModelImpl(repository, settingsRepository)
     }
 
     @After
@@ -153,5 +169,18 @@ class MileageViewModelTest {
         assertEquals(DAYS_IN_WEEK, initial.size)
         assertEquals(expectedWeek, initial.map { it.day })
         assertTrue(initial.all { it.mileage == BigDecimal.ZERO })
+    }
+
+    @Test
+    fun showWeeklyChangeVisualization_delegatesToSettingsRepository() {
+        assertTrue(viewModel.showWeeklyChangeVisualization.value)
+
+        viewModel.setShowWeeklyChangeVisualization(false)
+        assertFalse(viewModel.showWeeklyChangeVisualization.value)
+        assertFalse(settingsRepository.showWeeklyChangeVisualization.value)
+
+        viewModel.setShowWeeklyChangeVisualization(true)
+        assertTrue(viewModel.showWeeklyChangeVisualization.value)
+        assertTrue(settingsRepository.showWeeklyChangeVisualization.value)
     }
 }
